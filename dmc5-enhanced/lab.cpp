@@ -183,6 +183,17 @@ float4 PS(float4 pos:SV_Position):SV_Target{
  }
  col+=glow*(bloom*.25);
  }
+ float edgeLens=fmod(pad,128.0)*.01*smoothstep(.22,.64,length(radial));
+ float detailGain=floor(pad/128.0)*.01;
+ if(detailGain>0){float2 dx=float2(px.x,0),dy=float2(0,px.y);
+ float3 avg4=(color(uv+dx)+color(uv-dx)+color(uv+dy)+color(uv-dy))*.25;
+ float hd=dot(color(uv)-avg4,float3(.2126,.7152,.0722));
+ col+=clamp(hd,-.045,.045)*detailGain*(1-edgeLens)*saturate(1-length(v)*shutter*60);}
+ if(edgeLens>0){float3 ringSum=0;
+ [unroll]for(int tap=0;tap<8;tap++){float angle=tap*.78539816;
+ float2 delta=round(float2(cos(angle),sin(angle))*(1+2*edgeLens))*px;
+ ringSum+=spectral(uv+delta,off);}
+ col=lerp(col,ringSum*.125,.75*edgeLens*saturate(1-length(v)*shutter*40));}
  col*=exp2(exposure);col=(col-.5)*contrast+.5;float lum=dot(col,float3(.2126,.7152,.0722));col=lerp(lum.xxx,col,saturation);col*=float3(1+temperature*.12,1,1-temperature*.12);col*=1-vignette*smoothstep(.25,.7,length(radial));return float4(hdr>.5?max(col,0):saturate(col),Scene.Load(int3(int2(pos.xy),0)).a);
 }
 )HLSL";
@@ -246,8 +257,8 @@ static bool draw_impl(command_list*c,uint32_t n,uint32_t inst,uint32_t first,uin
  bool readable=false;if(pi!=pending.end()){auto z=pi->second.find(m.first);if(z!=pi->second.end())readable=z->second==resource_usage::shader_resource;else{auto a=submitted.find(m.first);readable=a!=submitted.end()&&a->second.q==graphics_queue&&frame-a->second.frame<=1&&a->second.state==resource_usage::shader_resource;}}else{auto a=submitted.find(m.first);readable=a!=submitted.end()&&a->second.q==graphics_queue&&frame-a->second.frame<=1&&a->second.state==resource_usage::shader_resource;}
  auto&z=x->second.desc.texture;if(!readable||z.width<640||z.width<=z.height||uint64_t(z.width)*d.texture.height!=uint64_t(z.height)*d.texture.width||z.samples!=1||z.levels!=1||z.depth_or_layers!=1)continue;auto area=uint64_t(z.width)*z.height;if(area>best){best=area;selected=x->second.srv;tie=false;}else if(area==best)tie=true;}return tie?resource_view{0}:selected;};
  if(cfg.enabled_mb>.5||cfg.debug>.5)motion=choose(motion_seen);if(cfg.ao>0)depth_view=choose(depth_seen);
- if(!motion.handle&&(cfg.enabled_mb>.5||cfg.debug>.5)&&cfg.bloom==0&&cfg.ca==0&&cfg.vignette==0&&cfg.exposure==0&&cfg.contrast==1&&cfg.saturation==1&&cfg.temperature==0&&!depth_view.handle){native_status="Waiting for verified velocity";return false;}
- if(cfg.enabled_mb==0&&cfg.debug==0&&cfg.bloom==0&&cfg.ca==0&&cfg.vignette==0&&cfg.exposure==0&&cfg.contrast==1&&cfg.saturation==1&&cfg.temperature==0&&!depth_view.handle){native_status="No active effect";return false;}
+ if(!motion.handle&&(cfg.enabled_mb>.5||cfg.debug>.5)&&cfg.bloom==0&&cfg.pad==0&&cfg.ca==0&&cfg.vignette==0&&cfg.exposure==0&&cfg.contrast==1&&cfg.saturation==1&&cfg.temperature==0&&!depth_view.handle){native_status="Waiting for verified velocity";return false;}
+ if(cfg.enabled_mb==0&&cfg.debug==0&&cfg.bloom==0&&cfg.pad==0&&cfg.ca==0&&cfg.vignette==0&&cfg.exposure==0&&cfg.contrast==1&&cfg.saturation==1&&cfg.temperature==0&&!depth_view.handle){native_status="No active effect";return false;}
  saved=s;last_frame=frame;
  }
  internal=true;
@@ -290,7 +301,11 @@ static void overlay(effect_runtime*r){auto*d=r->get_device();if(d)api_seen=unsig
  auto toggle=[](const char*name,float&v){bool b=v>.5;if(ImGui::Checkbox(name,&b))v=b?1.f:0.f;};
  toggle("Vector motion blur",settings.enabled_mb);int q=settings.samples>20?1:0;if(ImGui::Combo("Quality",&q,"Performance (16)\0Quality (24)\0"))settings.samples=q?24.f:16.f;
  ImGui::SliderFloat("Shutter speed",&settings.shutter,0,1);ImGui::SliderFloat("Vector scale",&settings.scale,0,8);toggle("UV vector units (experimental)",settings.vector_uv);ImGui::SliderFloat("Maximum pixels",&settings.maxpx,1,64);ImGui::SliderFloat("Velocity rejection",&settings.rejection,0,1);toggle("Flip Y",settings.flip);toggle("Velocity debug",settings.debug);
- ImGui::Separator();ImGui::SliderFloat("Contact AO (experimental)",&settings.ao,0,2);ImGui::SliderFloat("AO radius (pixels)",&settings.ao_radius,1,24);ImGui::SliderFloat("AO raw depth bias",&settings.ao_bias,.0001f,.02f,"%.4f");toggle("Reverse depth",settings.reverse_depth);ImGui::Separator();ImGui::SliderFloat("Soft bloom",&settings.bloom,0,2);ImGui::SliderFloat("Bloom threshold",&settings.threshold,0,1);ImGui::SliderFloat("Bloom radius",&settings.radius,1,20);ImGui::SliderFloat("Chromatic aberration",&settings.ca,0,3);ImGui::SliderFloat("Vignette",&settings.vignette,0,1);
+ ImGui::Separator();ImGui::SliderFloat("Contact AO (experimental)",&settings.ao,0,2);ImGui::SliderFloat("AO radius (pixels)",&settings.ao_radius,1,24);ImGui::SliderFloat("AO raw depth bias",&settings.ao_bias,.0001f,.02f,"%.4f");toggle("Reverse depth",settings.reverse_depth);ImGui::Separator();ImGui::SliderFloat("Soft bloom",&settings.bloom,0,2);ImGui::SliderFloat("Bloom threshold",&settings.threshold,0,1);ImGui::SliderFloat("Bloom radius",&settings.radius,1,20);{int lens=int(settings.pad)%128,detail=int(settings.pad)/128;
+ ImGui::SliderInt("Peripheral defocus (%)",&lens,0,100);
+ ImGui::SliderInt("Sharpening (%)",&detail,0,100);
+ settings.pad=float(lens+128*detail);}
+ ImGui::SliderFloat("Chromatic aberration",&settings.ca,0,3);ImGui::SliderFloat("Vignette",&settings.vignette,0,1);
  ImGui::SliderFloat("Exposure",&settings.exposure,-1,1);ImGui::SliderFloat("Contrast",&settings.contrast,.5,1.5);ImGui::SliderFloat("Saturation",&settings.saturation,0,2);ImGui::SliderFloat("Temperature",&settings.temperature,-1,1);
  ImGui::TextDisabled("No external FX; no capture hooks; Hash-gated scene-only experiment; AO is not full GTAO.");
 }
