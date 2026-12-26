@@ -7,6 +7,7 @@ Experimental graphics modifications for supported RE Engine PC titles.
 | Supported game | Graphics enhancements |
 | --- | --- |
 | [Devil May Cry 5](https://github.com/takagiginjo/ReEngine-Enhanced/tree/dmc5-enhanced) | DX12 native ReShade addon: pre-HUD experimental velocity blur, soft bloom, CA, exposure/contrast/saturation/temperature, vignette, and experimental raw-depth contact AO. Outdoor AO coverage is not confirmed. |
+| [Resident Evil Village](https://github.com/takagiginjo/ReEngine-Enhanced/tree/resident-village-enhanced/first-light-0.1.0/ResidentEvilVillage-Enhanced) | Experimental standalone ReShade FX shader: adjustable highlight bloom, chromatic aberration, vignette, contrast and saturation. Depth effects and VMB are not included in the first test build. |
 
 Features vary by branch and build; successful compilation does not imply in-game validation. Experimental effects may need adjustment or fallback to native rendering.
 
@@ -20,7 +21,7 @@ Features vary by branch and build; successful compilation does not imply in-game
 
 An RTX GPU and a compatible separately obtained NVIDIA runtime are required for DLSS/DLAA, where offered; they are not requirements for standalone effects unless the selected build specifically says so.
 
-Use DX12 and a working ReShade full-addon installation. Copy `DMC5-Motivated-Enhanced.addon64` beside the game executable; remove the discovery probe and previous enhancement addons. Initially disable frame generation and competing RenoDX replacement passes to isolate compatibility.
+Use DX12 and a working ReShade full-addon installation for builds that require it. The Resident Evil Village First Light shader is a standard ReShade FX effect and does not require the full add-on build. Copy only the shader into the ReShade shader directory listed in that branch's README.
 
 ## Menus and sliders
 
@@ -28,7 +29,6 @@ Pre-HUD graphics: exposure, bloom, colors and vignette; motion controls: shutter
 
 ## Acknowledgements
 
-Based on our Watch Dogs: Legion native graphics experiments. Thanks to the REFramework, ReShade and related RE Engine modding community; this particular build is a ReShade add-on, not an REFramework plugin.
+Based on our Watch Dogs: Legion native graphics experiments. Thanks to the REFramework, ReShade and related RE Engine modding community; individual builds may be ReShade add-ons or standard ReShade FX shaders, not necessarily REFramework plugins.
 
 Thanks to [crosire and the ReShade contributors](https://github.com/crosire/reshade) and the maintainers of the underlying SDKs. Custom rendering and testing by the Enhanced project, with AI-assisted development. All upstream credits and license notices remain applicable. Unofficial community mods.
-
