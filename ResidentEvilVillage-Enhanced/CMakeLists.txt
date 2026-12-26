@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(GughechVillageDiagnostics LANGUAGES CXX)
+add_library(GughechVillageDiagnostics SHARED src/main.cpp)
+target_compile_features(GughechVillageDiagnostics PRIVATE cxx_std_17)
+target_include_directories(GughechVillageDiagnostics PRIVATE deps/reshade/include deps/reshade/deps/imgui)
+target_compile_definitions(GughechVillageDiagnostics PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_link_libraries(GughechVillageDiagnostics PRIVATE user32)
+set_target_properties(GughechVillageDiagnostics PROPERTIES OUTPUT_NAME "Gughech-Village-Diagnostics" SUFFIX ".addon64")

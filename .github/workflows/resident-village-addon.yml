@@ -1,0 +1,24 @@
+name: Resident Evil Village Native Add-on 0.1.0
+on:
+  push:
+    branches: [resident-village-enhanced/native-addon-0.1.0]
+    paths: ['ResidentEvilVillage-Enhanced/**', '.github/workflows/resident-village-addon.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone --depth 1 --branch v6.8.0 https://github.com/crosire/reshade.git ResidentEvilVillage-Enhanced/deps/reshade
+      - run: git -C ResidentEvilVillage-Enhanced/deps/reshade submodule update --init --depth 1 deps/imgui
+      - run: cmake -S ResidentEvilVillage-Enhanced -B build-village-addon -A x64
+      - run: cmake --build build-village-addon --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gughech-Village-Diagnostics-v0.1.0
+          path: |
+            build-village-addon/Release/*.addon64
+            ResidentEvilVillage-Enhanced/NATIVE-ADDON-README.md
+          if-no-files-found: error

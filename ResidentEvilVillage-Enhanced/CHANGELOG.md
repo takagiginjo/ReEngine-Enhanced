@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 — First Light
-
-- Initial conservative ReShade test effect.
-- Adjustable highlight bloom, chromatic aberration, vignette, contrast and saturation.
-- CA and colour tuning disabled by default.
-- Explicitly defers depth-based DOF and VMB until the relevant buffers and integration path are validated.
+## Native Add-on 0.1.0 — Diagnostic foundation
+- Moves active Village development away from the unsuitable back-buffer FX test.
+- Adds a read-only ReShade DX12 add-on.
+- Logs large texture resources, views, pixel/compute shader hashes, render-target/depth bindings and frame counters.
+- No render modifications, effect injection, depth selection or motion-vector assumptions.
+- Adds a Windows 2022 GitHub Actions build workflow.
